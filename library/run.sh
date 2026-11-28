@@ -134,7 +134,9 @@ build_container_command() {
     local omp_threads_var=${2:-"CPUS_PER_TASK"}
     
     # Use explicit PATH setting - this approach was confirmed working with debugging
-    echo "apptainer exec --bind ${LIBRARY_DIR}:${LIBRARY_DIR} --env OMP_NUM_THREADS=\${${omp_threads_var}},MCR_CACHE_ROOT=\$MCR_CACHE_ROOT,MATLAB_PREFDIR=\$MATLAB_PREFDIR ${APPTAINER_IMAGE} bash -c \"source /opt/conda/etc/profile.d/conda.sh && conda activate ${CONDA_ENV} && export PATH=${LIBRARY_DIR}:\\\$PATH && export MCR_CACHE_ROOT=\\\$MCR_CACHE_ROOT MATLAB_PREFDIR=\\\$MATLAB_PREFDIR && ./${SCRIPT_TO_RUN} ${STUDY_DATA_DIR} ${subject}\""
+    # PYTHONNOUSERSITE=1: ignore Python packages installed in the (bound) home directory (pip install --user),
+    # so that only the packages of CONDA_ENV are used
+    echo "apptainer exec --bind ${LIBRARY_DIR}:${LIBRARY_DIR} --env OMP_NUM_THREADS=\${${omp_threads_var}},PYTHONNOUSERSITE=1,MCR_CACHE_ROOT=\$MCR_CACHE_ROOT,MATLAB_PREFDIR=\$MATLAB_PREFDIR ${APPTAINER_IMAGE} bash -c \"source /opt/conda/etc/profile.d/conda.sh && conda activate ${CONDA_ENV} && export PATH=${LIBRARY_DIR}:\\\$PATH && export MCR_CACHE_ROOT=\\\$MCR_CACHE_ROOT MATLAB_PREFDIR=\\\$MATLAB_PREFDIR && ./${SCRIPT_TO_RUN} ${STUDY_DATA_DIR} ${subject}\""
 }
 
 # Common function to run container command
