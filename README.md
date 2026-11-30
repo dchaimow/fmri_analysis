@@ -25,6 +25,8 @@ The codebase mainly covers:
 - `docs/layer_analysis.md`: older developer notes for the large `layer_analysis.py` module.
 - `docs/reference.md`: script/module reference for this repository.
 
+When updating fmri_analysis in an existing project, check [Updating fmri_analysis In An Existing Project](#updating-fmri_analysis-in-an-existing-project) first.
+
 ## Installation
 
 There is currently no packaging metadata such as `pyproject.toml` or `setup.py`, so the repository is usually used in one of two ways.
@@ -65,6 +67,16 @@ fmri_analysis.surface_plotting
 fmri_analysis.cluster_surface
 ```
 
+## Updating fmri_analysis In An Existing Project
+
+Changes that require action (or may change results) when a project updates its copy or submodule of fmri_analysis past the given commit:
+
+- **2026-10-20, `1f58eab` (#18): voxel depths moved to the separate [vdfs](https://github.com/dchaimow/vdfs) package.** `library/voxeldepths_from_surfaces.py` (also used by `ribbon_segmentation_from_surf.py` and `plot_surf_slice.py`) now only re-exports vdfs.
+  - Install vdfs in the project's environment or container: `pip install "git+https://github.com/dchaimow/vdfs@v1.1.0"`. In containers or environments with pinned versions, add `--no-deps` so that pip does not change them (vdfs needs `numpy`, `scipy`, `nibabel`, `numba`, `joblib`). In an `environment.yml`, add `- vdfs @ git+https://github.com/dchaimow/vdfs@v1.1.0` to the `pip:` section.
+  - Without vdfs, `import fmri_analysis` still works, but calling a depth function raises an `ImportError`.
+  - Projects that have their own `vdfs` submodule at the project root (e.g. finn-et-al-2019_replication, 2025_pfc-layer-wm-replication_7tmri_dchaimow): when scripts run from the project root, `import vdfs` finds that submodule before an installed vdfs, so fmri_analysis then uses the submodule's version.
+  - Results: vdfs 1.1.0 with FreeSurfer surfaces and area files gives the same depths as the previous copy here, except for voxels in the prism of the first triangle (previously never used) and the columns output when labels are used. New: gifti input, vertex areas calculated from the surfaces, `voxeldepths_from_surfaces()`. See the [vdfs CHANGELOG](https://github.com/dchaimow/vdfs/blob/main/CHANGELOG.md).
+
 ## Python Dependencies
 
 The Python code depends on a scientific Python stack plus neuroimaging interfaces. The imports in this repository require some combination of:
@@ -82,6 +94,14 @@ The Python code depends on a scientific Python stack plus neuroimaging interface
 - `scikit-image`
 
 Not every script needs every package, but `layer_analysis.py`, `anatomy.py`, and the surface/depth tools assume most of the stack is available.
+
+Voxel depth calculation (`library/voxeldepths_from_surfaces.py`) uses the separate [vdfs](https://github.com/dchaimow/vdfs) package, which needs to be installed in the same environment:
+
+```bash
+pip install "git+https://github.com/dchaimow/vdfs@v1.1.0"
+```
+
+`fmri_analysis.voxeldepths_from_surfaces` re-exports vdfs, so existing code keeps working. Without vdfs, `fmri_analysis` can still be imported, but calling its depth functions raises an `ImportError`.
 
 ## External Software Dependencies
 
@@ -123,8 +143,8 @@ Common conventions in this repository:
 
 Use the anatomy helpers and shell wrappers when preparing MP2RAGE or other high-resolution anatomical data:
 
-- `library/mp2rage_recon-all.py`: CLI around `anatomy.mp2rage_recon_all(...)`.
-- `library/anatomy.py`: anatomy utilities including normalization, CAT12 segmentation, and MP2RAGE-to-FreeSurfer processing.
+- `library/mp2rage_recon-all.py`: CLI around `anatomy.mp2rage_recon_all(...)` (`inv2 uni`) and `anatomy.mprage_recon_all(...)` (`--mprage t1w`); `--intermediate_dir` keeps intermediate files.
+- `library/anatomy.py`: anatomy utilities including normalization, SPM bias correction, CAT12 segmentation, and MP2RAGE/MPRAGE-to-FreeSurfer processing.
 - `library/spm_bias-correct.py`: simple SPM bias-correction entry point.
 - `library/fs_recon-all_on-brain-extracted.sh`: run `recon-all` on already skull-stripped input.
 - `library/anat_brain-extract_using-*.sh` and `library/anat_brain-extract_using-fs-refine.py`: brain extraction helpers.
@@ -150,7 +170,7 @@ The main reusable Python analysis code lives here:
 - `library/generate_roi.py`: ROI generation utilities and Nipype-style interface.
 - `library/generate_layer_contrast_roi.py`: ROI generation from laminar contrasts.
 - `library/cluster_surface.py`: cluster connected high-valued regions on a surface metric.
-- `library/voxeldepths_from_surfaces.py`: derive voxel-wise cortical depths from white/pial surfaces.
+- `library/voxeldepths_from_surfaces.py`: derive voxel-wise cortical depths from white/pial surfaces (re-exports the [vdfs](https://github.com/dchaimow/vdfs) package).
 - `library/ribbon_segmentation_from_surf.py`: ribbon segmentation utilities from surface geometry.
 
 ### Plotting And Visualization
